@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🛍️ Chatbot - SentinusStore</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 700px;
+      max-height: 90vh;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 5px;
+    }
+
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .status {
+      padding: 10px 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #28a745;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-indicator.offline {
+      background: #dc3545;
+      animation: none;
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f8f9fa;
+    }
+
+    .message {
+      display: flex;
+      margin-bottom: 16px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .message.bot {
+      justify-content: flex-start;
+    }
+
+    .message-bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+      line-height: 1.4;
+    }
+
+    .message.user .message-bubble {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot .message-bubble {
+      background: white;
+      color: #333;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: white;
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      width: fit-content;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #999;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-10px); }
+    }
+
+    .input-area {
+      padding: 20px;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      gap: 10px;
+    }
+
+    #message-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 25px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    #message-input:focus {
+      border-color: #667eea;
+    }
+
+    #send-button {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    #send-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    #send-button:active {
+      transform: translateY(0);
+    }
+
+    #send-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .welcome-message {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+
+    .welcome-message h2 {
+      font-size: 20px;
+      margin-bottom: 10px;
+      color: #667eea;
+    }
+
+    .welcome-message p {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Scrollbar styling */
+    #chat-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #chat-container::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+
+    #chat-container::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 3px;
+    }
+
+    #chat-container::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 600px) {
+      .container {
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+      }
+
+      .header h1 {
+        font-size: 20px;
+      }
+
+      .message-bubble {
+        max-width: 85%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🛍️Hüseyin Gencan Chatbot</h1>
+      <p>huseyingencan.com</p>
+    </div>
+
+    <div class="status">
+      <span class="status-indicator" id="status-indicator"></span>
+      <span id="status-text">Bağlanıyor...</span>
+    </div>
+
+    <div id="chat-container">
+      <div class="welcome-message">
+        <h2>👋 Hoş Geldiniz!</h2>
+        <p>
+          Hüseyin Gencan chatbot'una hoş geldiniz.<br>
+          Ürün arama, sipariş durumu ve teknik destek için size yardımcı olabilirim.
+        </p>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input 
+        type="text" 
+        id="message-input" 
+        placeholder="Mesajınızı yazın..." 
+        autocomplete="off"
+        disabled
+      />
+      <button id="send-button" disabled>Gönder</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    // Configuration
+    const SOCKET_URL = window.location.origin;
+    let date = new Date().getTime();
+    const userId = 'user_' + date;
+    const sessionId = 'session_' + date;
+
+    // DOM elements
+    const chatContainer = document.getElementById('chat-container');
+    const messageInput = document.getElementById('message-input');
+    const sendButton = document.getElementById('send-button');
+    const statusIndicator = document.getElementById('status-indicator');
+    const statusText = document.getElementById('status-text');
+
+    // Socket.IO connection
+    const socket = io(SOCKET_URL);
+
+    let isTyping = false;
+
+    // Connection events
+    socket.on('connect', () => {
+      console.log('✅ Connected to server');
+      statusIndicator.classList.remove('offline');
+      statusText.textContent = 'Bağlı';
+      messageInput.disabled = false;
+      sendButton.disabled = false;
+      
+      // Identify user
+      socket.emit('identify', { userId, sessionId });
+    });
+
+    socket.on('disconnect', () => {
+      console.log('❌ Disconnected from server');
+      statusIndicator.classList.add('offline');
+      statusText.textContent = 'Bağlantı kesildi';
+      messageInput.disabled = true;
+      sendButton.disabled = true;
+    });
+
+    socket.on('connected', (data) => {
+      console.log('👤 Identified:', data);
+      addSystemMessage('Bağlantı başarılı! Mesaj gönderebilirsiniz.');
+    });
+
+    // Message events
+    socket.on('bot_typing', (data) => {
+      if (data.typing) {
+        showTypingIndicator();
+      } else {
+        hideTypingIndicator();
+      }
+    });
+
+    socket.on('bot_reply', (data) => {
+      hideTypingIndicator();
+      addBotMessage(data.reply);
+      console.log('Bot reply:', data);
+    });
+
+    socket.on('rate_limited', (data) => {
+      addSystemMessage('⚠️ ' + data.message);
+    });
+
+    // Functions
+    function sendMessage() {
+      const message = messageInput.value.trim();
+      if (!message || isTyping) return;
+
+      addUserMessage(message);
+      socket.emit('user_message', { userId, sessionId, message });
+      messageInput.value = '';
+    }
+
+    function addUserMessage(text) {
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message', 'user');
+      messageDiv.innerHTML = `<div class="message-bubble">${escapeHtml(text)}</div>`;
+      chatContainer.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    function addBotMessage(text) {
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message', 'bot');
+      messageDiv.innerHTML = `<div class="message-bubble">${escapeHtml(text)}</div>`;
+      chatContainer.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    function addSystemMessage(text) {
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message', 'bot');
+      messageDiv.innerHTML = `<div class="message-bubble" style="background: #f0f0f0; color: #666; font-size: 13px;">${escapeHtml(text)}</div>`;
+      chatContainer.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+      if (document.getElementById('typing-indicator')) return;
+      
+      isTyping = true;
+      const typingDiv = document.createElement('div');
+      typingDiv.id = 'typing-indicator';
+      typingDiv.classList.add('message', 'bot');
+      typingDiv.innerHTML = `
+        <div class="typing-indicator">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      `;
+      chatContainer.appendChild(typingDiv);
+      scrollToBottom();
+    }
+
+    function hideTypingIndicator() {
+      const typingDiv = document.getElementById('typing-indicator');
+      if (typingDiv) {
+        typingDiv.remove();
+      }
+      isTyping = false;
+    }
+
+    function scrollToBottom() {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event listeners
+    sendButton.addEventListener('click', sendMessage);
+
+    messageInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Auto-focus input
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        messageInput.focus();
+      }, 500);
+    });
+  </script>
+</body>
+</html>
+

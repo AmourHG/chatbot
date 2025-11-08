@@ -1,0 +1,31 @@
+{
+  "name": "itemsatis-chatbot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p .",
+    "db:migrate": "docker exec -i itemsatis_pg psql -U postgres -d itemsatis < sql/001_init.sql && docker exec -i itemsatis_pg psql -U postgres -d itemsatis < sql/002_pgvector.sql && docker exec -i itemsatis_pg psql -U postgres -d itemsatis < sql/004_session_context_and_events.sql",
+    "db:seed": "docker exec -i itemsatis_pg psql -U postgres -d itemsatis < sql/003_seed.sql",
+    "import:posts": "tsx src/scripts/importPosts.ts",
+    "import:embeddings": "tsx src/scripts/generateEmbeddings.ts"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.4.1",
+    "node-fetch": "^3.3.2",
+    "pg": "^8.11.5",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.11.30",
+    "@types/pg": "^8.11.2",
+    "tsx": "^4.7.1",
+    "typescript": "^5.4.5"
+  }
+}
